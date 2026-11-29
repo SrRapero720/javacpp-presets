@@ -838,7 +838,7 @@ public static final int LIBSWSCALE_VERSION_MAJOR =   10;
 // #include "version_major.h"
 
 public static final int LIBSWSCALE_VERSION_MINOR =   1;
-public static final int LIBSWSCALE_VERSION_MICRO = 102;
+public static final int LIBSWSCALE_VERSION_MICRO = 103;
 
 public static native @MemberGetter int LIBSWSCALE_VERSION_INT();
 public static final int LIBSWSCALE_VERSION_INT = LIBSWSCALE_VERSION_INT();

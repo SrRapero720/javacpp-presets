@@ -1252,7 +1252,7 @@ public static final int LIBAVFILTER_VERSION_MAJOR =  12;
 // #include "version_major.h"
 
 public static final int LIBAVFILTER_VERSION_MINOR =   1;
-public static final int LIBAVFILTER_VERSION_MICRO = 102;
+public static final int LIBAVFILTER_VERSION_MICRO = 103;
 
 
 public static native @MemberGetter int LIBAVFILTER_VERSION_INT();

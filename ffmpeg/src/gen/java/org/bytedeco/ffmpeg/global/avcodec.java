@@ -3568,8 +3568,10 @@ public static final int
  * @param buf_size      buffer size in bytes without the padding. I.e. the full buffer
                         size is assumed to be buf_size + AV_INPUT_BUFFER_PADDING_SIZE.
                         To signal EOF, this should be 0 (so that the last frame
-                        can be output).
- * @param pts           input presentation timestamp.
+                        can be output). After EOF has been signaled, only
+                        further calls with buf_size 0 are allowed; to parse
+                        new data, close the parser and allocate a new one.
+ * @param pts          input presentation timestamp.
  * @param dts           input decoding timestamp.
  * @param pos           input byte position in stream.
  * @return the number of bytes of the input bitstream used.
@@ -3959,7 +3961,7 @@ public static final boolean FF_API_MJPEG_EXTERN_HUFF =   (LIBAVCODEC_VERSION_MAJ
 // #include "version_major.h"
 
 public static final int LIBAVCODEC_VERSION_MINOR =   1;
-public static final int LIBAVCODEC_VERSION_MICRO = 102;
+public static final int LIBAVCODEC_VERSION_MICRO = 103;
 
 public static native @MemberGetter int LIBAVCODEC_VERSION_INT();
 public static final int LIBAVCODEC_VERSION_INT = LIBAVCODEC_VERSION_INT();

@@ -703,7 +703,7 @@ public static final int LIBSWRESAMPLE_VERSION_MAJOR =   7;
 // #include "version_major.h"
 
 public static final int LIBSWRESAMPLE_VERSION_MINOR =   1;
-public static final int LIBSWRESAMPLE_VERSION_MICRO = 102;
+public static final int LIBSWRESAMPLE_VERSION_MICRO = 103;
 
 public static native @MemberGetter int LIBSWRESAMPLE_VERSION_INT();
 public static final int LIBSWRESAMPLE_VERSION_INT = LIBSWRESAMPLE_VERSION_INT();

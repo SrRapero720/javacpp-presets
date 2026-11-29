@@ -2207,6 +2207,10 @@ public static final int AVSTREAM_INIT_IN_INIT_OUTPUT =  1;
  *            set to the index of the corresponding stream in \ref
  *            AVFormatContext.streams "s->streams".
  *            <br>
+ *            The packet data must be followed by AV_INPUT_BUFFER_PADDING_SIZE
+ *            bytes, as for decoder input; packets from libavcodec and from
+ *            demuxers are.
+ *            <br>
  *            The timestamps (\ref AVPacket.pts "pts", \ref AVPacket.dts "dts")
  *            must be set to correct values in the stream's timebase (unless the
  *            output format is flagged with the AVFMT_NOTIMESTAMPS flag, then
@@ -2250,6 +2254,10 @@ public static final int AVSTREAM_INIT_IN_INIT_OUTPUT =  1;
  *            Packet's \ref AVPacket.stream_index "stream_index" field must be
  *            set to the index of the corresponding stream in \ref
  *            AVFormatContext.streams "s->streams".
+ *            <br>
+ *            The packet data must be followed by AV_INPUT_BUFFER_PADDING_SIZE
+ *            bytes, as for decoder input; packets from libavcodec and from
+ *            demuxers are.
  *            <br>
  *            The timestamps (\ref AVPacket.pts "pts", \ref AVPacket.dts "dts")
  *            must be set to correct values in the stream's timebase (unless the
@@ -2311,7 +2319,7 @@ public static final int AVSTREAM_INIT_IN_INIT_OUTPUT =  1;
  * May only be called after a successful call to avformat_write_header.
  *
  * @param s media file handle
- * @return 0 if OK, AVERROR_xxx on error
+ * @return >=0 if OK, AVERROR_xxx on error
  */
 @NoException public static native int av_write_trailer(AVFormatContext s);
 
@@ -2911,7 +2919,7 @@ public static final int FF_API_R_FRAME_RATE =            1;
 // #include "version_major.h"
 
 public static final int LIBAVFORMAT_VERSION_MINOR =   1;
-public static final int LIBAVFORMAT_VERSION_MICRO = 102;
+public static final int LIBAVFORMAT_VERSION_MICRO = 103;
 
 public static native @MemberGetter int LIBAVFORMAT_VERSION_INT();
 public static final int LIBAVFORMAT_VERSION_INT = LIBAVFORMAT_VERSION_INT();

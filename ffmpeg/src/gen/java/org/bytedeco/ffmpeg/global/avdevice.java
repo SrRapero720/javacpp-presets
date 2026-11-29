@@ -539,7 +539,7 @@ public static final int LIBAVDEVICE_VERSION_MAJOR =  63;
 // #include "version_major.h"
 
 public static final int LIBAVDEVICE_VERSION_MINOR =   1;
-public static final int LIBAVDEVICE_VERSION_MICRO = 102;
+public static final int LIBAVDEVICE_VERSION_MICRO = 103;
 
 public static native @MemberGetter int LIBAVDEVICE_VERSION_INT();
 public static final int LIBAVDEVICE_VERSION_INT = LIBAVDEVICE_VERSION_INT();

@@ -8334,7 +8334,7 @@ public static final int AV_STEREO3D_FLAG_INVERT =     (1 << 0);
 
 // #ifndef AVUTIL_FFVERSION_H
 // #define AVUTIL_FFVERSION_H
-public static final String FFMPEG_VERSION = "9.0.2";
+public static final String FFMPEG_VERSION = "9.0.3";
 // #endif /* AVUTIL_FFVERSION_H */
 
 
@@ -15548,7 +15548,7 @@ public static final long
 
 public static final int LIBAVUTIL_VERSION_MAJOR =  61;
 public static final int LIBAVUTIL_VERSION_MINOR =   1;
-public static final int LIBAVUTIL_VERSION_MICRO = 102;
+public static final int LIBAVUTIL_VERSION_MICRO = 103;
 
 public static native @MemberGetter int LIBAVUTIL_VERSION_INT();
 public static final int LIBAVUTIL_VERSION_INT = LIBAVUTIL_VERSION_INT();

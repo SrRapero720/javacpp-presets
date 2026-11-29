@@ -72,7 +72,7 @@ AOMAV1_VERSION=3.14.1
 SVTAV1_VERSION=4.2.0
 ZIMG_VERSION=3.0.6
 MPP_VERSION=1.1.0
-FFMPEG_VERSION=9.0.2
+FFMPEG_VERSION=9.0.3
 KVAZAAR_VERSION=2.3.2
 
 # Vendored snapshot of https://code.ffmpeg.org/FFmpeg/FFmpeg/pulls/20847.patch
