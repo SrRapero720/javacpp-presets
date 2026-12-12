@@ -14,6 +14,9 @@ EXTRA_CONFIG="--disable-opencl"
 EXTRA_CFLAGS=""
 EXTRA_LDFLAGS=""
 EXTRA_LIBS=""
+# WaterMedia decodes PNG, APNG, GIF, JPEG, WebP and Netpbm pictures itself, so only the png and mjpeg decoders stay, for video streams and cover art,
+# and the libvpx, OpenH264 and Opus decoders go too, since the native decoders listed before them always win
+DISABLE="$DISABLE --disable-decoder=apng,gif,webp,webp_anim,pam,pbm,pgm,pgmyuv,ppm,libvpx_vp8,libvpx_vp9,libopenh264,libopus --disable-encoder=apng,gif,png,mjpeg,mjpeg_qsv,mjpeg_vaapi,pam,pbm,pgm,pgmyuv,ppm --disable-parser=gif,webp,pnm --disable-demuxer=apng,gif,webp_anim,image_gif_pipe,image_jpeg_pipe,image_pam_pipe,image_pbm_pipe,image_pgm_pipe,image_pgmyuv_pipe,image_png_pipe,image_ppm_pipe,image_svg_pipe,image_webp_pipe --disable-muxer=apng,gif,webp"
 if [[ $PLATFORM == linux-arm64 || $PLATFORM == linux-x86_64 || $PLATFORM == macosx-* || $PLATFORM == windows-x86_64 ]]; then
     # the desktop builds decode AV1 with dav1d and encode it with SVT-AV1, and leave out the speech, picture and text libraries
     ENABLE="$ENABLE --enable-libdav1d"

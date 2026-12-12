@@ -1,4 +1,5 @@
 
+ * Disable the PNG, APNG, GIF, JPEG, WebP and Netpbm components that WaterMedia replaces, apart from the png and mjpeg decoders, and the libvpx, OpenH264 and Opus decoders in presets for FFmpeg
  * Decode AV1 with dav1d instead of libaom and leave speex, OpenCORE AMR, VisualOn AMR-WB, libwebp, FreeType, HarfBuzz and zimg out of the desktop builds in presets for FFmpeg
  * Drop the unused Raspberry Pi userland and ALSA from the `linux-arm64` build in presets for FFmpeg
  * Keep the OpenSSL fallback of `av_random_bytes()` from linking a second libcrypto into libavutil in presets for FFmpeg
