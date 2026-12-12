@@ -242,6 +242,8 @@ sedinplace 's/CMAKE_C_COMPILER_ID MATCHES "Clang"/FALSE/g' SVT-AV1-*/CMakeLists.
 # sedinplace 's/defined(__linux__)/defined(__linux__) \&\& !defined(__ANDROID__)/g' SVT-AV1-*/Source/Lib/Common/Codec/EbThreads.h
 sedinplace '/ANativeWindow_release/d' ffmpeg-*/libavutil/hwcontext_mediacodec.c
 sedinplace 's/#define MAX_SLICES 32/#define MAX_SLICES 256/g' ffmpeg-*/libavcodec/h264dec.h
+# av_random_bytes() reads BCrypt, arc4random or /dev/urandom first, so its OpenSSL fallback would only link a second libcrypto into libavutil
+sedinplace 's/^#elif CONFIG_OPENSSL$/#elif 0/' ffmpeg-$FFMPEG_VERSION/libavutil/random_seed.c
 # ffmpeg.patch disables the glslc probe, but the glslc built below compiles the Vulkan shaders of the filters
 sedinplace '/^if enabled vulkan; then$/{n;s/^    disable spirv_compiler$/    for program in $glslc glslc glslang glslangValidator; do probe_glslc $program \&\& break; done/;}' ffmpeg-$FFMPEG_VERSION/configure
 # FFmpeg 9.0 dropped --enable-libshaderc, its Vulkan filters only need glslc at build time
