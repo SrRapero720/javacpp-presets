@@ -1,4 +1,5 @@
 
+ * Drop the unused Raspberry Pi userland and ALSA from the `linux-arm64` build in presets for FFmpeg
  * Keep the OpenSSL fallback of `av_random_bytes()` from linking a second libcrypto into libavutil in presets for FFmpeg
  * Trust the system CA certificates and forward `tls_verify` and `ca_file` to nested HTTP, HLS, and DASH requests in presets for FFmpeg
  * Map `AVVulkanDeviceContext`, `AVVulkanFramesContext`, and `AVVkFrame` from `hwcontext_vulkan.h` and enable Vulkan on Android in presets for FFmpeg ([pull #1818](https://github.com/bytedeco/javacpp-presets/pull/1818))
