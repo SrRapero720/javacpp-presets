@@ -1,4 +1,5 @@
 
+ * Decode AV1 with dav1d instead of libaom and leave speex, OpenCORE AMR, VisualOn AMR-WB, libwebp, FreeType, HarfBuzz and zimg out of the desktop builds in presets for FFmpeg
  * Drop the unused Raspberry Pi userland and ALSA from the `linux-arm64` build in presets for FFmpeg
  * Keep the OpenSSL fallback of `av_random_bytes()` from linking a second libcrypto into libavutil in presets for FFmpeg
  * Trust the system CA certificates and forward `tls_verify` and `ca_file` to nested HTTP, HLS, and DASH requests in presets for FFmpeg

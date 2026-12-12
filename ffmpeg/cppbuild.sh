@@ -8,12 +8,18 @@ if [[ -z "$PLATFORM" ]]; then
 fi
 
 DISABLE="--disable-iconv --disable-sdl2 --disable-bzlib --disable-lzma --disable-linux-perf --disable-xlib"
-ENABLE="--enable-shared --enable-version3 --enable-runtime-cpudetect --enable-zlib --enable-libmp3lame --enable-libspeex --enable-libopencore-amrnb --enable-libopencore-amrwb --enable-libvo-amrwbenc --enable-openssl --enable-libopenh264 --enable-libvpx --enable-libfreetype --enable-libharfbuzz --enable-libopus --enable-libxml2 --enable-libsrt --enable-libwebp --enable-libaom --enable-libsvtav1 --enable-libzimg --enable-libkvazaar"
+ENABLE="--enable-shared --enable-version3 --enable-runtime-cpudetect --enable-zlib --enable-libmp3lame --enable-openssl --enable-libopenh264 --enable-libvpx --enable-libopus --enable-libxml2 --enable-libsrt --enable-libsvtav1 --enable-libkvazaar"
 ENABLE_VULKAN="--enable-vulkan --enable-hwaccel=h264_vulkan --enable-hwaccel=hevc_vulkan --enable-hwaccel=av1_vulkan"
 EXTRA_CONFIG="--disable-opencl"
 EXTRA_CFLAGS=""
 EXTRA_LDFLAGS=""
 EXTRA_LIBS=""
+if [[ $PLATFORM == linux-arm64 || $PLATFORM == linux-x86_64 || $PLATFORM == macosx-* || $PLATFORM == windows-x86_64 ]]; then
+    # the desktop builds decode AV1 with dav1d and encode it with SVT-AV1, and leave out the speech, picture and text libraries
+    ENABLE="$ENABLE --enable-libdav1d"
+else
+    ENABLE="$ENABLE --enable-libspeex --enable-libopencore-amrnb --enable-libopencore-amrwb --enable-libvo-amrwbenc --enable-libfreetype --enable-libharfbuzz --enable-libwebp --enable-libaom --enable-libzimg"
+fi
 
 if [[ "$EXTENSION" == *gpl ]]; then
     # Enable GPLv3 modules
@@ -24,6 +30,7 @@ fi
 # DISABLE="--disable-iconv --disable-libxcb --disable-opencl --disable-sdl2 --disable-bzlib --disable-lzma --disable-linux-perf --disable-everything"
 # ENABLE="--enable-shared --enable-runtime-cpudetect --enable-libopenh264 --enable-encoder=libopenh264 --enable-encoder=aac --enable-encoder=mjpeg --enable-decoder=h264 --enable-decoder=aac --enable-decoder=mjpeg --enable-parser=h264 --enable-parser=aac --enable-parser=mjpeg --enable-muxer=mp4 --enable-muxer=rtsp --enable-muxer=mjpeg --enable-demuxer=mov --enable-demuxer=rtsp --enable-demuxer=mjpeg --enable-protocol=file --enable-protocol=http --enable-protocol=rtp --enable-protocol=rtmp"
 
+DAV1D_CONFIG="--default-library=static --buildtype=release --libdir=lib -Denable_tools=false -Denable_examples=false -Denable_tests=false -Denable_docs=false"
 HARFBUZZ_CONFIG="--default-library=static -Dcairo=disabled -Dchafa=disabled -Dcoretext=disabled -Ddirectwrite=disabled -Ddocs=disabled -Dfreetype=enabled -Dglib=disabled -Dgobject=disabled -Dgraphite=disabled -Dicu=disabled -Dtests=disabled -Dutilities=disabled -Dintrospection=disabled --libdir=lib --buildtype=release"
 LIBXML_CONFIG="--enable-static --disable-shared --without-iconv --without-python --without-lzma --with-pic"
 SRT_CONFIG="-DENABLE_APPS:BOOL=OFF -DENABLE_ENCRYPTION:BOOL=ON -DENABLE_SHARED:BOOL=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_INCLUDEDIR=include -DCMAKE_INSTALL_BINDIR=bin"
@@ -74,6 +81,7 @@ ZIMG_VERSION=3.0.6
 MPP_VERSION=1.1.0
 FFMPEG_VERSION=9.0.3
 KVAZAAR_VERSION=2.3.2
+DAV1D_VERSION=1.5.5
 
 # Vendored snapshot of https://code.ffmpeg.org/FFmpeg/FFmpeg/pulls/20847.patch
 # rebased onto FFmpeg 9.0 with the unsupported Changelog hunk removed.
@@ -103,6 +111,7 @@ download https://gitlab.com/AOMediaCodec/SVT-AV1/-/archive/v$SVTAV1_VERSION/SVT-
 download https://github.com/sekrit-twc/zimg/archive/refs/tags/release-$ZIMG_VERSION.tar.gz zimg-release-$ZIMG_VERSION.tar.gz
 download https://github.com/rockchip-linux/mpp/archive/refs/tags/$MPP_VERSION.tar.gz mpp-$MPP_VERSION.tar.gz
 download https://github.com/ultravideo/kvazaar/archive/refs/tags/v$KVAZAAR_VERSION.tar.gz kvazaar-$KVAZAAR_VERSION.tar.gz
+download https://downloads.videolan.org/pub/videolan/dav1d/$DAV1D_VERSION/dav1d-$DAV1D_VERSION.tar.xz dav1d-$DAV1D_VERSION.tar.xz
 download https://ffmpeg.org/releases/ffmpeg-$FFMPEG_VERSION.tar.bz2 ffmpeg-$FFMPEG_VERSION.tar.bz2
 download https://github.com/google/shaderc/archive/refs/tags/v$SHADERC_VERSION.tar.gz shaderc-$SHADERC_VERSION.tar.gz
 download https://github.com/KhronosGroup/glslang/archive/$GLSLANG_COMMIT.tar.gz glslang-$GLSLANG_COMMIT.tar.gz
@@ -171,6 +180,7 @@ tar --totals -xzf ../SVT-AV1-$SVTAV1_VERSION.tar.gz
 tar --totals -xzf ../zimg-release-$ZIMG_VERSION.tar.gz
 tar --totals -xzf ../mpp-$MPP_VERSION.tar.gz
 tar --totals -xzf ../kvazaar-$KVAZAAR_VERSION.tar.gz
+tar --totals -xJf ../dav1d-$DAV1D_VERSION.tar.xz
 tar --totals -xjf ../ffmpeg-$FFMPEG_VERSION.tar.bz2
 tar --totals -xzf ../shaderc-$SHADERC_VERSION.tar.gz
 tar --totals -xzf ../glslang-$GLSLANG_COMMIT.tar.gz
@@ -1166,20 +1176,10 @@ EOF
         export AS="nasm"
         echo ""
         echo "--------------------"
-        echo "Building zimg"
-        echo "--------------------"
-        echo ""
-        cd zimg-release-$ZIMG_VERSION
-        autoreconf -iv
-        ./configure --prefix=$INSTALL_PATH --disable-shared --with-pic --host=x86_64-linux
-        make -j $MAKEJ V=0
-        make install
-        echo ""
-        echo "--------------------"
         echo "Building zlib"
         echo "--------------------"
         echo ""
-        cd ../$ZLIB
+        cd $ZLIB
         CC="gcc -m64 -fPIC" ./configure --prefix=$INSTALL_PATH --static
         make -j $MAKEJ V=0
         make install
@@ -1201,25 +1201,8 @@ EOF
         ./configure --prefix=$INSTALL_PATH $LIBXML_CONFIG --host=x86_64-linux CFLAGS="-m64"
         make -j $MAKEJ V=0
         make install
-        echo ""
-        echo "--------------------"
-        echo "Building speex"
-        echo "--------------------"
-        echo ""
-        cd ../$SPEEX
-        PKG_CONFIG= ./configure --prefix=$INSTALL_PATH --disable-shared --with-pic --host=x86_64-linux CFLAGS="-m64"
-        make -j $MAKEJ V=0
-        make install
         cd ../$OPUS
         ./configure --prefix=$INSTALL_PATH --disable-shared --with-pic --host=x86_64-linux CFLAGS="-m64"
-        make -j $MAKEJ V=0
-        make install
-        cd ../$OPENCORE_AMR
-        ./configure --prefix=$INSTALL_PATH --disable-shared --with-pic --host=x86_64-linux CFLAGS="-m64" CXXFLAGS="-m64"
-        make -j $MAKEJ V=0
-        make install
-        cd ../$VO_AMRWBENC
-        ./configure --prefix=$INSTALL_PATH --disable-shared --with-pic --host=x86_64-linux CFLAGS="-m64" CXXFLAGS="-m64"
         make -j $MAKEJ V=0
         make install
         cd ../$OPENSSL
@@ -1271,20 +1254,6 @@ EOF
         ./configure --prefix=$INSTALL_PATH --enable-static --enable-pic --disable-examples --disable-unit-tests --target=x86_64-linux-gcc --as=nasm
         make -j $MAKEJ
         make install
-        cd ../libwebp-$WEBP_VERSION
-        CC="gcc -m64 -fPIC" CXX="g++ -m64 -fPIC" CFLAGS="-I$INSTALL_PATH/include/" CXXFLAGS="-I$INSTALL_PATH/include/" LDFLAGS="-L$INSTALL_PATH/lib/" $CMAKE -DCMAKE_INSTALL_PREFIX=$INSTALL_PATH $WEBP_CONFIG .
-        make -j $MAKEJ V=0
-        make install
-        cd ../freetype-$FREETYPE_VERSION
-        ./configure --prefix=$INSTALL_PATH --with-bzip2=no --with-harfbuzz=no --with-png=no --with-brotli=no --enable-static --disable-shared --with-pic --host=x86_64-linux CFLAGS="-m64"
-        make -j $MAKEJ
-        make install
-        cd ../harfbuzz-$HARFBUZZ_VERSION
-        meson setup build --prefix=$INSTALL_PATH $HARFBUZZ_CONFIG
-        cd build
-        meson compile
-        meson install
-        cd ..
         LIBS=
         if [[ ! -z $(ldconfig -p | grep libva-drm) ]]; then
             cd ../mfx_dispatch-$MFX_VERSION
@@ -1297,20 +1266,18 @@ EOF
         fi
         cd ../nv-codec-headers-n$NVCODEC_VERSION
         make install PREFIX=$INSTALL_PATH
-        cd ../libaom-$AOMAV1_VERSION
-        mkdir -p build_release
-        cd build_release
-        CC="gcc -m64" CXX="g++ -m64" CFLAGS="-I$INSTALL_PATH/include/" CXXFLAGS="-I$INSTALL_PATH/include/" LDFLAGS="-L$INSTALL_PATH/lib/" $CMAKE -DCMAKE_INSTALL_PREFIX=$INSTALL_PATH $LIBAOM_CONFIG ..
-        make -j $MAKEJ
-        make install
-        cd ..
-        pwd
         cd ../SVT-AV1-v$SVTAV1_VERSION
         mkdir -p build_release
         cd build_release
         CC="gcc -m64" CXX="g++ -m64" CFLAGS="-I$INSTALL_PATH/include/" CXXFLAGS="-I$INSTALL_PATH/include/" LDFLAGS="-L$INSTALL_PATH/lib/" $CMAKE -DCMAKE_INSTALL_PREFIX=$INSTALL_PATH $LIBSVTAV1_CONFIG ..
         make -j $MAKEJ
         make install
+        cd ..
+        cd ../dav1d-$DAV1D_VERSION
+        meson setup build --prefix=$INSTALL_PATH $DAV1D_CONFIG
+        cd build
+        meson compile
+        meson install
         cd ..
         cd ../shaderc-$SHADERC_VERSION
         mkdir -p build_release
@@ -1595,6 +1562,21 @@ EOF
         ;;
 
     linux-arm64)
+        # cross file of the Meson builds (dav1d, libplacebo)
+        echo "[binaries]" > linux-arm.ini
+        echo "c = 'aarch64-linux-gnu-gcc'" >> linux-arm.ini
+        echo "cpp = 'aarch64-linux-gnu-g++'" >> linux-arm.ini
+        echo "ar = 'aarch64-linux-gnu-ar'" >> linux-arm.ini
+        echo "windres = 'aarch64-linux-gnu-windres'" >> linux-arm.ini
+        echo "strip = 'aarch64-linux-gnu-strip'" >> linux-arm.ini
+        echo "pkg-config='/usr/bin/pkg-config'" >> linux-arm.ini
+        echo "[properties]" >> linux-arm.ini
+        echo "needs_exe_wrapper = true" >> linux-arm.ini
+        echo "[host_machine]" >> linux-arm.ini
+        echo "system = 'linux'" >> linux-arm.ini
+        echo "cpu_family = 'aarch64'" >> linux-arm.ini
+        echo "cpu = 'aarch64'" >> linux-arm.ini
+        echo "endian = 'little'" >> linux-arm.ini
 
         export CFLAGS="-march=armv8-a+crypto -mcpu=cortex-a57+crypto -I$INSTALL_PATH/include -L$INSTALL_PATH/lib"
         export CXXFLAGS="$CFLAGS"
@@ -1602,20 +1584,10 @@ EOF
         HOST_ARCH="$(uname -m)"
         echo ""
         echo "--------------------"
-        echo "Building zimg"
-        echo "--------------------"
-        echo ""
-        cd zimg-release-$ZIMG_VERSION
-        autoreconf -iv
-        ./configure --prefix=$INSTALL_PATH --disable-frontend --disable-shared --with-pic --host=aarch64-linux-gnu
-        make -j $MAKEJ V=0
-        make install
-        echo ""
-        echo "--------------------"
         echo "Building zlib"
         echo "--------------------"
         echo ""
-        cd ../$ZLIB
+        cd $ZLIB
         CC="aarch64-linux-gnu-gcc -fPIC" ./configure --prefix=$INSTALL_PATH --static
         make -j $MAKEJ V=0
         make install
@@ -1637,24 +1609,7 @@ EOF
         ./configure --prefix=$INSTALL_PATH $LIBXML_CONFIG --host=aarch64-linux-gnu
         make -j $MAKEJ V=0
         make install
-        echo ""
-        echo "--------------------"
-        echo "Building speex"
-        echo "--------------------"
-        echo ""
-        cd ../$SPEEX
-        PKG_CONFIG= ./configure --prefix=$INSTALL_PATH --disable-shared --with-pic --host=aarch64-linux-gnu
-        make -j $MAKEJ V=0
-        make install
         cd ../$OPUS
-        ./configure --prefix=$INSTALL_PATH --disable-shared --with-pic --host=aarch64-linux-gnu
-        make -j $MAKEJ V=0
-        make install
-        cd ../$OPENCORE_AMR
-        ./configure --prefix=$INSTALL_PATH --disable-shared --with-pic --host=aarch64-linux-gnu
-        make -j $MAKEJ V=0
-        make install
-        cd ../$VO_AMRWBENC
         ./configure --prefix=$INSTALL_PATH --disable-shared --with-pic --host=aarch64-linux-gnu
         make -j $MAKEJ V=0
         make install
@@ -1712,49 +1667,20 @@ EOF
         sedinplace 's/flags & HAS_NEON_I8MM/0/g' *.h
         make -j $MAKEJ
         make install
-        cd ../libwebp-$WEBP_VERSION
-        CFLAGS="-I$INSTALL_PATH/include/" CXXFLAGS="-I$INSTALL_PATH/include/" LDFLAGS="-L$INSTALL_PATH/lib/" $CMAKE -DCMAKE_INSTALL_PREFIX=$INSTALL_PATH $WEBP_CONFIG -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_VERSION=1 -DCMAKE_SYSTEM_PROCESSOR=armv8 -DCMAKE_CXX_FLAGS="$CXXFLAGS -fPIC" -DCMAKE_C_FLAGS="$CFLAGS -fPIC" -DCMAKE_C_COMPILER=aarch64-linux-gnu-gcc -DCMAKE_CXX_COMPILER=aarch64-linux-gnu-g++ .
-        make -j $MAKEJ V=0
-        make install
-        cd ../freetype-$FREETYPE_VERSION
-        ./configure --prefix=$INSTALL_PATH --with-bzip2=no --with-harfbuzz=no --with-png=no --with-brotli=no --enable-static --disable-shared --with-pic --host=aarch64-linux-gnu
-        make -j $MAKEJ
-        make install
-        cd ../harfbuzz-$HARFBUZZ_VERSION
-        echo "[binaries]" >> linux-arm.ini
-        echo "c = 'aarch64-linux-gnu-gcc'" >> linux-arm.ini
-        echo "cpp = 'aarch64-linux-gnu-g++'" >> linux-arm.ini
-        echo "ar = 'aarch64-linux-gnu-ar'" >> linux-arm.ini
-        echo "windres = 'aarch64-linux-gnu-windres'" >> linux-arm.ini
-        echo "strip = 'aarch64-linux-gnu-strip'" >> linux-arm.ini
-        echo "pkg-config='/usr/bin/pkg-config'" >> linux-arm.ini
-        echo "[properties]" >> linux-arm.ini
-        echo "needs_exe_wrapper = true" >> linux-arm.ini
-        echo "[host_machine]" >> linux-arm.ini
-        echo "system = 'linux'" >> linux-arm.ini
-        echo "cpu_family = 'aarch64'" >> linux-arm.ini
-        echo "cpu = 'aarch64'" >> linux-arm.ini
-        echo "endian = 'little'" >> linux-arm.ini
-        meson setup build --prefix=$INSTALL_PATH $HARFBUZZ_CONFIG --cross-file=linux-arm.ini --pkg-config-path=/usr/bin/pkg-config
-        cd build
-        meson compile
-        meson install
-        cd ..
         cd ../nv-codec-headers-n$NVCODEC_VERSION
         make install PREFIX=$INSTALL_PATH
-        cd ../libaom-$AOMAV1_VERSION
-        mkdir -p build_release
-        cd build_release
-        CFLAGS="-I$INSTALL_PATH/include/" CXXFLAGS="-I$INSTALL_PATH/include/" LDFLAGS="-L$INSTALL_PATH/lib/" $CMAKE -DCMAKE_INSTALL_PREFIX=$INSTALL_PATH -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_VERSION=1 -DCMAKE_SYSTEM_PROCESSOR=armv8 -DCMAKE_CXX_FLAGS="$CXXFLAGS -fPIC" -DCMAKE_C_FLAGS="$CFLAGS -fPIC" -DCMAKE_C_COMPILER=aarch64-linux-gnu-gcc -DCMAKE_CXX_COMPILER=aarch64-linux-gnu-g++ $LIBAOM_CONFIG ..
-        make -j $MAKEJ
-        make install
-        cd ..
         cd ../SVT-AV1-v$SVTAV1_VERSION
         mkdir -p build_release
         cd build_release
         CFLAGS="-I$INSTALL_PATH/include/" CXXFLAGS="-I$INSTALL_PATH/include/" LDFLAGS="-L$INSTALL_PATH/lib/" $CMAKE -DCMAKE_INSTALL_PREFIX=$INSTALL_PATH -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_VERSION=1 -DCMAKE_SYSTEM_PROCESSOR=armv8 -DCMAKE_CXX_FLAGS="$CXXFLAGS -fPIC" -DCMAKE_C_FLAGS="$CFLAGS -fPIC" -DCMAKE_C_COMPILER=aarch64-linux-gnu-gcc -DCMAKE_CXX_COMPILER=aarch64-linux-gnu-g++ $LIBSVTAV1_CONFIG ..
         make -j $MAKEJ
         make install
+        cd ..
+        cd ../dav1d-$DAV1D_VERSION
+        meson setup build --prefix=$INSTALL_PATH $DAV1D_CONFIG --cross-file=../linux-arm.ini
+        cd build
+        meson compile
+        meson install
         cd ..
         cd ../shaderc-$SHADERC_VERSION
         mkdir -p build_release
@@ -1765,7 +1691,7 @@ EOF
         cd ..
         cp $INSTALL_PATH/lib/pkgconfig/shaderc_combined.pc $INSTALL_PATH/lib/pkgconfig/shaderc.pc
         cd ../libplacebo-$LIBPLACEBO_VERSION
-        meson setup build --prefix=$INSTALL_PATH --cross-file=../harfbuzz-$HARFBUZZ_VERSION/linux-arm.ini $LIBPLACEBO_CONFIG
+        meson setup build --prefix=$INSTALL_PATH --cross-file=../linux-arm.ini $LIBPLACEBO_CONFIG
         cd build
         meson compile
         meson install
@@ -2061,25 +1987,37 @@ EOF
         ;;
 
     macosx-arm64)
+        # cross file of the Meson builds (dav1d, libplacebo)
+        echo "[binaries]" > macos-arm.ini
+        echo "c = 'clang'" >> macos-arm.ini
+        echo "cpp = 'clang++'" >> macos-arm.ini
+        echo "objc = 'clang'" >> macos-arm.ini
+        echo "objcpp = 'clang++'" >> macos-arm.ini
+        echo "ar = 'ar'" >> macos-arm.ini
+        echo "windres = 'windres'" >> macos-arm.ini
+        echo "strip = 'strip'" >> macos-arm.ini
+        echo "pkg-config='pkg-config'" >> macos-arm.ini
+        echo "" >> macos-arm.ini
+        echo "[properties]" >> macos-arm.ini
+        echo "c_args = ['-arch', 'arm64']" >> macos-arm.ini
+        echo "cpp_args = ['-arch', 'arm64']" >> macos-arm.ini
+        echo "objc_args = ['-arch', 'arm64']" >> macos-arm.ini
+        echo "objcpp_args = ['-arch', 'arm64']" >> macos-arm.ini
+        echo "needs_exe_wrapper = true" >> macos-arm.ini
+        echo "[host_machine]" >> macos-arm.ini
+        echo "system = 'darwin'" >> macos-arm.ini
+        echo "cpu_family = 'aarch64'" >> macos-arm.ini
+        echo "cpu = 'arm64'" >> macos-arm.ini
+        echo "endian = 'little'" >> macos-arm.ini
         export CFLAGS="-arch arm64 -I$INSTALL_PATH/include/"
         export CXXFLAGS="$CFLAGS"
         export CPPFLAGS="$CFLAGS"
         echo ""
         echo "--------------------"
-        echo "Building zimg"
-        echo "--------------------"
-        echo ""
-        cd zimg-release-$ZIMG_VERSION
-        autoreconf -iv
-        ./configure --prefix=$INSTALL_PATH --disable-shared --with-pic --host=aarch64-apple-darwin
-        make -j $MAKEJ V=0
-        make install
-        echo ""
-        echo "--------------------"
         echo "Building zlib"
         echo "--------------------"
         echo ""
-        cd ../$ZLIB
+        cd $ZLIB
         CC="clang -arch arm64 -fPIC" ./configure --prefix=$INSTALL_PATH --static
         make -j $MAKEJ V=0
         make install
@@ -2101,24 +2039,7 @@ EOF
         ./configure --prefix=$INSTALL_PATH $LIBXML_CONFIG --host=aarch64-apple-darwin
         make -j $MAKEJ V=0
         make install
-        echo ""
-        echo "--------------------"
-        echo "Building speex"
-        echo "--------------------"
-        echo ""
-        cd ../$SPEEX
-        PKG_CONFIG= ./configure --prefix=$INSTALL_PATH --disable-shared --with-pic --host=aarch64-apple-darwin
-        make -j $MAKEJ V=0
-        make install
         cd ../$OPUS
-        ./configure --prefix=$INSTALL_PATH --disable-shared --with-pic --host=aarch64-apple-darwin
-        make -j $MAKEJ V=0
-        make install
-        cd ../$OPENCORE_AMR
-        ./configure --prefix=$INSTALL_PATH --disable-shared --with-pic --host=aarch64-apple-darwin
-        make -j $MAKEJ V=0
-        make install
-        cd ../$VO_AMRWBENC
         ./configure --prefix=$INSTALL_PATH --disable-shared --with-pic --host=aarch64-apple-darwin
         make -j $MAKEJ V=0
         make install
@@ -2168,54 +2089,18 @@ EOF
         make -j $MAKEJ
         sedinplace '/HAS_AVX512/d' vpx_dsp_rtcd.h
         make install
-        cd ../libwebp-$WEBP_VERSION
-        CFLAGS="-I$INSTALL_PATH/include/" CXXFLAGS="-I$INSTALL_PATH/include/" LDFLAGS="-L$INSTALL_PATH/lib/" $CMAKE -DCMAKE_INSTALL_PREFIX=$INSTALL_PATH $WEBP_CONFIG -DCMAKE_SYSTEM_NAME=Darwin -DCMAKE_SYSTEM_VERSION=1 -DCMAKE_SYSTEM_PROCESSOR=armv8 -DCMAKE_CXX_FLAGS="$CXXFLAGS -fPIC" -DCMAKE_C_FLAGS="$CFLAGS -fPIC" -DCMAKE_C_COMPILER="clang" -DCMAKE_CXX_COMPILER="clang++" .
-        make -j $MAKEJ V=0
-        make install
-        cd ../freetype-$FREETYPE_VERSION
-        ./configure --prefix=$INSTALL_PATH --with-bzip2=no --with-harfbuzz=no --with-png=no --with-brotli=no --enable-static --disable-shared --with-pic --host=aarch64-apple-darwin
-        make -j $MAKEJ
-        make install
-        cd ../harfbuzz-$HARFBUZZ_VERSION
-        echo "[binaries]" >> macos-arm.ini
-        echo "c = 'clang'" >> macos-arm.ini
-        echo "cpp = 'clang++'" >> macos-arm.ini
-        echo "objc = 'clang'" >> macos-arm.ini
-        echo "objcpp = 'clang++'" >> macos-arm.ini
-        echo "ar = 'ar'" >> macos-arm.ini
-        echo "windres = 'windres'" >> macos-arm.ini
-        echo "strip = 'strip'" >> macos-arm.ini
-        echo "pkg-config='pkg-config'" >> macos-arm.ini
-        echo "" >> macos-arm.ini
-        echo "[properties]" >> macos-arm.ini
-        echo "c_args = ['-arch', 'arm64']" >> macos-arm.ini
-        echo "cpp_args = ['-arch', 'arm64']" >> macos-arm.ini
-        echo "objc_args = ['-arch', 'arm64']" >> macos-arm.ini
-        echo "objcpp_args = ['-arch', 'arm64']" >> macos-arm.ini
-        echo "needs_exe_wrapper = true" >> macos-arm.ini
-        echo "[host_machine]" >> macos-arm.ini
-        echo "system = 'darwin'" >> macos-arm.ini
-        echo "cpu_family = 'aarch64'" >> macos-arm.ini
-        echo "cpu = 'arm64'" >> macos-arm.ini
-        echo "endian = 'little'" >> macos-arm.ini
-        meson setup build --prefix=$INSTALL_PATH $HARFBUZZ_CONFIG --cross-file=macos-arm.ini
-        cd build
-        meson compile
-        meson install
-        cd ..
-        cd ../libaom-$AOMAV1_VERSION
-        mkdir -p build_release
-        cd build_release
-        CFLAGS="-I$INSTALL_PATH/include/" CXXFLAGS="-I$INSTALL_PATH/include/" LDFLAGS="-L$INSTALL_PATH/lib/" $CMAKE -DCMAKE_INSTALL_PREFIX=$INSTALL_PATH -DCMAKE_SYSTEM_NAME=Darwin -DCMAKE_SYSTEM_VERSION=1 -DCMAKE_SYSTEM_PROCESSOR=armv8 -DCMAKE_CXX_FLAGS="$CXXFLAGS -fPIC" -DCMAKE_C_FLAGS="$CFLAGS -fPIC" -DCMAKE_C_COMPILER="clang" -DCMAKE_CXX_COMPILER="clang++" $LIBAOM_CONFIG -DAOM_ARCH_AARCH64=1 -DCONFIG_RUNTIME_CPU_DETECT:BOOL=OFF ..
-        make -j $MAKEJ
-        make install
-        cd ..
         cd ../SVT-AV1-v$SVTAV1_VERSION
         mkdir -p build_release
         cd build_release
         $CMAKE -DCMAKE_INSTALL_PREFIX=$INSTALL_PATH $LIBSVTAV1_CONFIG -DCOMPILE_C_ONLY=ON ..
         make -j $MAKEJ
         make install
+        cd ..
+        cd ../dav1d-$DAV1D_VERSION
+        meson setup build --prefix=$INSTALL_PATH $DAV1D_CONFIG --cross-file=../macos-arm.ini
+        cd build
+        meson compile
+        meson install
         cd ..
         cd ../shaderc-$SHADERC_VERSION
         mkdir -p build_release
@@ -2226,7 +2111,7 @@ EOF
         cd ..
         cp $INSTALL_PATH/lib/pkgconfig/shaderc_combined.pc $INSTALL_PATH/lib/pkgconfig/shaderc.pc
         cd ../libplacebo-$LIBPLACEBO_VERSION
-        meson setup build --prefix=$INSTALL_PATH --cross-file=../harfbuzz-$HARFBUZZ_VERSION/macos-arm.ini $LIBPLACEBO_CONFIG
+        meson setup build --prefix=$INSTALL_PATH --cross-file=../macos-arm.ini $LIBPLACEBO_CONFIG
         cd build
         meson compile
         meson install
@@ -2249,20 +2134,10 @@ EOF
         export AS="nasm"
         echo ""
         echo "--------------------"
-        echo "Building zimg"
-        echo "--------------------"
-        echo ""
-        cd zimg-release-$ZIMG_VERSION
-        autoreconf -iv
-        ./configure --prefix=$INSTALL_PATH --disable-shared --with-pic
-        make -j $MAKEJ V=0
-        make install
-        echo ""
-        echo "--------------------"
         echo "Building zlib"
         echo "--------------------"
         echo ""
-        cd ../$ZLIB
+        cd $ZLIB
         CC="clang -fPIC" ./configure --prefix=$INSTALL_PATH --static
         make -j $MAKEJ V=0
         make install
@@ -2284,24 +2159,7 @@ EOF
         ./configure --prefix=$INSTALL_PATH $LIBXML_CONFIG
         make -j $MAKEJ V=0
         make install
-        echo ""
-        echo "--------------------"
-        echo "Building speex"
-        echo "--------------------"
-        echo ""
-        cd ../$SPEEX
-        PKG_CONFIG= ./configure --prefix=$INSTALL_PATH --disable-shared --with-pic
-        make -j $MAKEJ V=0
-        make install
         cd ../$OPUS
-        ./configure --prefix=$INSTALL_PATH --disable-shared --with-pic
-        make -j $MAKEJ V=0
-        make install
-        cd ../$OPENCORE_AMR
-        ./configure --prefix=$INSTALL_PATH --disable-shared --with-pic
-        make -j $MAKEJ V=0
-        make install
-        cd ../$VO_AMRWBENC
         ./configure --prefix=$INSTALL_PATH --disable-shared --with-pic
         make -j $MAKEJ V=0
         make install
@@ -2350,33 +2208,18 @@ EOF
         make -j $MAKEJ
         sedinplace '/HAS_AVX512/d' vpx_dsp_rtcd.h
         make install
-        cd ../libwebp-$WEBP_VERSION
-        CFLAGS="-I$INSTALL_PATH/include/" CXXFLAGS="-I$INSTALL_PATH/include/" LDFLAGS="-L$INSTALL_PATH/lib/" $CMAKE -DCMAKE_INSTALL_PREFIX=$INSTALL_PATH $WEBP_CONFIG .
-        make -j $MAKEJ V=0
-        make install
-        cd ../freetype-$FREETYPE_VERSION
-        ./configure --prefix=$INSTALL_PATH --with-bzip2=no --with-harfbuzz=no --with-png=no --with-brotli=no --enable-static --disable-shared --with-pic
-        make -j $MAKEJ
-        make install
-        cd ../harfbuzz-$HARFBUZZ_VERSION
-        meson setup build --prefix=$INSTALL_PATH $HARFBUZZ_CONFIG
-        cd build
-        meson compile
-        meson install
-        cd ..
-        cd ../libaom-$AOMAV1_VERSION
-        mkdir -p build_release
-        cd build_release
-        $CMAKE -DCMAKE_INSTALL_PREFIX=$INSTALL_PATH $LIBAOM_CONFIG ..
-        make -j $MAKEJ
-        make install
-        cd ..
         cd ../SVT-AV1-v$SVTAV1_VERSION
         mkdir -p build_release
         cd build_release
         $CMAKE -DCMAKE_INSTALL_PREFIX=$INSTALL_PATH $LIBSVTAV1_CONFIG ..
         make -j $MAKEJ
         make install
+        cd ..
+        cd ../dav1d-$DAV1D_VERSION
+        meson setup build --prefix=$INSTALL_PATH $DAV1D_CONFIG
+        cd build
+        meson compile
+        meson install
         cd ..
         cd ../shaderc-$SHADERC_VERSION
         mkdir -p build_release
@@ -2566,22 +2409,19 @@ EOF
         ;;
 
     windows-x86_64)
-        echo ""
-        echo "--------------------"
-        echo "Building zimg"
-        echo "--------------------"
-        echo ""
-        cd zimg-release-$ZIMG_VERSION
-        autoreconf -iv
-        ./configure --prefix=$INSTALL_PATH --disable-shared --with-pic --build=x86_64-w64-mingw32
-        make -j $MAKEJ V=0
-        make install
+        # native file of the Meson builds (dav1d, libplacebo)
+        echo "[binaries]" > windows-native.ini
+        echo "c = 'gcc'" >> windows-native.ini
+        echo "cpp = 'g++'" >> windows-native.ini
+        echo "ar = 'ar'" >> windows-native.ini
+        echo "windres = 'windres'" >> windows-native.ini
+        echo "strip = 'strip'" >> windows-native.ini
         echo ""
         echo "--------------------"
         echo "Building zlib"
         echo "--------------------"
         echo ""
-        cd ../$ZLIB
+        cd $ZLIB
         make -j $MAKEJ install -fwin32/Makefile.gcc BINARY_PATH=$INSTALL_PATH/bin/ INCLUDE_PATH=$INSTALL_PATH/include/ LIBRARY_PATH=$INSTALL_PATH/lib/
         echo ""
         echo "--------------------"
@@ -2601,25 +2441,8 @@ EOF
         ./configure --prefix=$INSTALL_PATH $LIBXML_CONFIG --build=x86_64-w64-mingw32 CFLAGS="-m64"
         make -j $MAKEJ V=0
         make install
-        echo ""
-        echo "--------------------"
-        echo "Building speex"
-        echo "--------------------"
-        echo ""
-        cd ../$SPEEX
-        PKG_CONFIG= ./configure --prefix=$INSTALL_PATH --disable-shared --with-pic --build=x86_64-w64-mingw32 CFLAGS="-m64"
-        make -j $MAKEJ V=0
-        make install
         cd ../$OPUS
         ./configure --prefix=$INSTALL_PATH --disable-shared --with-pic --build=x86_64-w64-mingw32 CFLAGS="-m64"
-        make -j $MAKEJ V=0
-        make install
-        cd ../$OPENCORE_AMR
-        ./configure --prefix=$INSTALL_PATH --disable-shared --with-pic --build=x86_64-w64-mingw32 CFLAGS="-m64" CXXFLAGS="-m64"
-        make -j $MAKEJ V=0
-        make install
-        cd ../$VO_AMRWBENC
-        ./configure --prefix=$INSTALL_PATH --disable-shared --with-pic --build=x86_64-w64-mingw32 CFLAGS="-m64" CXXFLAGS="-m64"
         make -j $MAKEJ V=0
         make install
         cd ../$OPENSSL
@@ -2671,14 +2494,6 @@ EOF
         ./configure --prefix=$INSTALL_PATH --enable-static --enable-pic --disable-examples --disable-unit-tests --target=x86_64-win64-gcc --disable-avx512
         make -j $MAKEJ
         make install
-        cd ../libwebp-$WEBP_VERSION
-        CC="gcc -m64" CXX="g++ -m64" CFLAGS="-I$INSTALL_PATH/include/" CXXFLAGS="-I$INSTALL_PATH/include/" LDFLAGS="-L$INSTALL_PATH/lib/" $CMAKE -G "MSYS Makefiles" -DCMAKE_INSTALL_PREFIX=$INSTALL_PATH $WEBP_CONFIG .
-        make -j $MAKEJ V=0
-        make install
-        cd ../freetype-$FREETYPE_VERSION
-        ./configure --prefix=$INSTALL_PATH --with-bzip2=no --with-harfbuzz=no --with-png=no --with-brotli=no --enable-static --disable-shared --with-pic --host=x86_64-w64-mingw32 CFLAGS="-m64"
-        make -j $MAKEJ
-        make install
         cd ../mfx_dispatch-$MFX_VERSION
         sedinplace 's:${SOURCES}:${SOURCES} src/mfx_driver_store_loader.cpp:g' CMakeLists.txt
         CC="gcc -m64" CXX="g++ -m64" $CMAKE -G "MSYS Makefiles" -DCMAKE_INSTALL_PREFIX=$INSTALL_PATH -DBUILD_SHARED_LIBS=OFF -DCMAKE_BUILD_TYPE=Release .
@@ -2686,31 +2501,18 @@ EOF
         make install
         cd ../nv-codec-headers-n$NVCODEC_VERSION
         make install PREFIX=$INSTALL_PATH
-        cd ../harfbuzz-$HARFBUZZ_VERSION
-        echo "[binaries]" >> windows-native.ini
-        echo "c = 'gcc'" >> windows-native.ini
-        echo "cpp = 'g++'" >> windows-native.ini
-        echo "ar = 'ar'" >> windows-native.ini
-        echo "windres = 'windres'" >> windows-native.ini
-        echo "strip = 'strip'" >> windows-native.ini
-        meson setup build --prefix=$INSTALL_PATH $HARFBUZZ_CONFIG --native-file windows-native.ini -Dcpp_args="-m64" -Dc_args="-m64"
-        cd build
-        meson compile
-        meson install
-        cd ..
-        cd ../libaom-$AOMAV1_VERSION
-        mkdir -p build_release
-        cd build_release
-        CC="gcc -m64" CXX="g++ -m64" $CMAKE -G "MSYS Makefiles" -DCMAKE_INSTALL_PREFIX=$INSTALL_PATH $LIBAOM_CONFIG ..
-        make -j $MAKEJ
-        make install
-        cd ..
         cd ../SVT-AV1-v$SVTAV1_VERSION
         mkdir -p build_release
         cd build_release
         CC="gcc -m64" CXX="g++ -m64" $CMAKE -G "MSYS Makefiles" -DCMAKE_INSTALL_PREFIX=$INSTALL_PATH $LIBSVTAV1_CONFIG ..
         make -j $MAKEJ
         make install
+        cd ..
+        cd ../dav1d-$DAV1D_VERSION
+        meson setup build --prefix=$INSTALL_PATH $DAV1D_CONFIG --native-file ../windows-native.ini -Dc_args="-m64"
+        cd build
+        meson compile
+        meson install
         cd ..
         cd ../shaderc-$SHADERC_VERSION
         mkdir -p build_release
@@ -2722,7 +2524,7 @@ EOF
         cd ..
         cp $INSTALL_PATH/lib/pkgconfig/shaderc_combined.pc $INSTALL_PATH/lib/pkgconfig/shaderc.pc
         cd ../libplacebo-$LIBPLACEBO_VERSION
-        meson setup build --prefix=$INSTALL_PATH $LIBPLACEBO_CONFIG --native-file ../harfbuzz-$HARFBUZZ_VERSION/windows-native.ini -Dcpp_args="-m64" -Dc_args="-m64"
+        meson setup build --prefix=$INSTALL_PATH $LIBPLACEBO_CONFIG --native-file ../windows-native.ini -Dcpp_args="-m64" -Dc_args="-m64"
         cd build
         meson compile
         meson install
