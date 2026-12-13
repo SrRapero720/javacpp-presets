@@ -248,6 +248,8 @@ patch -Np1 -d ffmpeg-$FFMPEG_VERSION < ../../$V4L2_REQUEST_PATCH
 patch -Np1 -d ffmpeg-$FFMPEG_VERSION < ../../ffmpeg-tls.patch
 # TODO: remove when the packaged FFmpeg loads the Windows ROOT store with OpenSSL when no ca_file is given
 patch -Np1 -d ffmpeg-$FFMPEG_VERSION < ../../ffmpeg-tls-winstore.patch
+# TODO: remove when the packaged FFmpeg stops offering the NVDEC and VA-API hwaccels to progressive and lossless JPEG frames
+patch -Np1 -d ffmpeg-$FFMPEG_VERSION < ../../ffmpeg-mjpeg-hwaccel.patch
 # patch -Np1 -d ffmpeg-$FFMPEG_VERSION < ../../ffmpeg-flv-support-hevc-opus.patch
 sedinplace 's/bool bEnableavx512/bool bEnableavx512 = false/g' x265-*/source/common/param.h
 sedinplace 's/detect512()/false/g' x265-*/source/common/quant.cpp
